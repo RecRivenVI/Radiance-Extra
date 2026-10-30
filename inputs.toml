@@ -1,0 +1,150 @@
+[create]
+version = "6.0.10"
+description = "create 兼容测试发行包"
+source = "https://cdn.modrinth.com/data/LNytGWDc/versions/UjX6dr61/create-1.21.1-6.0.10.jar"
+sha256 = ["ef87fe5709f1ba1f5b8bb20a2925b5afb4669e178fd6d8bf10c167759eefe37a"]
+
+[sable]
+version = "2.0.6"
+description = "sable 兼容测试发行包"
+source = "https://cdn.modrinth.com/data/T9PomCSv/versions/fg9dTRz9/sable-neoforge-1.21.1-2.0.6.jar"
+sha256 = ["9c199157843bf953a47dff625fc5bb41c01a90538d35ad18e6996bbcb8a617c2"]
+
+[aeronautics_bundled]
+version = "1.3.2"
+description = "aeronautics_bundled 兼容测试发行包"
+source = "https://cdn.modrinth.com/data/oWaK0Q19/versions/44pLdPGg/create-aeronautics-bundled-1.21.1-1.3.2.jar"
+sha256 = ["a3f330d4757640f8715d991a43eedb826e4d0e51558d859c843ae6693bd35f1e"]
+
+[newport_city_snapshot]
+version = "3955"
+description = "使用者授权复制的 Newport City 世界及原设置；版本为 level.dat DataVersion，仅用于区块加载诊断"
+source = "使用者最近一次 Prism 手工运行，2026-10-15 只读快照；不修改原世界"
+sha256 = ["5e0f1d38256b0e831b10aacad504e866cfe825d0ff508166b374430fdf80e395"]
+
+[epicsawrunner_city_original]
+version = "1.2"
+description = "使用者提供的 By Epicsawrunner v1.2 原始城市存档，Minecraft 1.12.2 / DataVersion 1343；只读输入，原版优化后用于阶段 3 纯原版城市对照"
+source = "使用者于 2026-10-20 指定的原始存档 By Epicsawrunner v1.2.zip"
+sha256 = ["7fb7080c653aeb2073a813c4f20d046c2057f3ed281ef993305578b8e637f53a"]
+
+[nsight_aftermath_sdk]
+version = "2026.3.26197.2318"
+description = "已安装 Nsight Graphics 附带的 NsightAftermathSDK 私有 ZIP 输入，仅构建项目内 JVM 诊断代理，不进入发行包"
+source = "https://docs.nvidia.com/nsight-aftermath/SDK/index.html"
+sha256 = ["5586ad39ef37f18542cf6940d8702ea338d3827b911b00ceb1d80326f244ada1"]
+
+[customskinloader-bootstrap]
+version = "15.1"
+description = "customskinloader 手工验收实例辅助模组，不是产品依赖或兼容声明"
+source = "https://cdn.modrinth.com/data/idMHQ4n2/versions/yyYvYfZI/CustomSkinLoader_Universal-15.1.jar"
+sha256 = ["c8769a38b3cc1da2a7b2f5827d1a53a24cd1ef6d0784b1eb545569f5882a2ffb"]
+
+[zume]
+version = "1.2.2"
+description = "zume 手工验收实例辅助模组，不是产品依赖或兼容声明"
+source = "https://cdn.modrinth.com/data/o6qsdrrQ/versions/Rh2ImJ86/zume-1.2.2.jar"
+sha256 = ["c33b99e8976dfeb0aeb1afcc2ad8e65c7310532ae5ccc38c75317d672dc95e6f"]
+
+[voxy_legacy]
+mod-id = "voxy"
+version = "0.2.20-beta+1.21.1-neoforge"
+description = "voxy 本地移植构建，供 Radiance 可选远景 PT 后端编译与项目内功能验证"
+source = "https://github.com/RecRivenVI/voxy；本地 build/libs 构建，Manifest Voxy-Commit 为 11a3799，使用者确认与当前 Voxy 工作区源码一致"
+sha256 = ["182d4a19c06cdc769cf371a361c8e83c8741764313fedb3b5dd36546cbc86932"]
+
+[voxy]
+mod-id = "voxy"
+version = "0.2.20-beta.1+1.21.1-neoforge"
+description = "voxy 当前适配编译与项目内功能验证输入"
+source = "https://github.com/RecRivenVI/voxy；2026-10-28 核对本地工作区 build/libs 的普通构建，Voxy-Commit 为 3b8ac52；生产源码无较 JAR 更新文件，包内 401 个项目类与当前编译输出一致，工作区仍有未提交改动"
+sha256 = ["3f7a8120f639b80d70a92499653ae37432f920a23848807d5c021ad98f656862"]
+
+[prism_rendering_baseline]
+version = "2026-10-24"
+description = "使用者授权只读复制的 Radiance 实例配置，用于项目内加载至平静的全链路诊断；不包含模组、运行库或世界"
+source = "使用者的 Radiance 1.21.1-neoforge Prism 实例；2026-10-24 停止后只读冻结"
+sha256 = ["5ccfbf65d7ad9a04d763549ff9b1798313a9d63bca943baee5b0957fc8f35e76"]
+
+[prism_runtime_baseline]
+version = "2026-10-24"
+description = "使用者 Radiance 实例继承的内存、额外 JVM 参数与 Java 身份，只读提取，不包含账户或凭据"
+source = "使用者授权的 Radiance 1.21.1-neoforge Prism 实例及其全局继承设置"
+sha256 = ["3a9bea919a5796f863abbd88a06758ed6affc4f9946aadc5766b910c52681d7b"]
+
+[radiance]
+version = "0.1.5-alpha"
+description = "Extra 日常运行使用的配套 Radiance 发行包，不内嵌到 Extra"
+source = "Radiance，https://github.com/RecRivenVI/Radiance"
+sha256 = [
+    "b5cc064a086e65f4fc32a84b9b2c9fc301bdbfa29f98286efe7c45619ee47459",
+    "dd1163378a5937daaff5aaaf1eca57a9e113a1a7f433c8b5586eb981cf56e6a1",
+    "106781dad3bb8fbe83507e5312982ae341665436a15ea7cb2b874d365028d86d",
+    "5b781a73d555e3139f80c124cf0bff68783c65bce46f87d362af6b1e0e897670",
+    "e798f55dc1e645ea2c3de7bf0f0f907145a6680546c4896bfd6cd88200384336",
+    "2ec4ea9a15797e4ec1bc1bdae44152ef1799abd14ef86662576b7753d5c988ab",
+    "443cdc219ac070ded3c4a3480fc3d7d4bdd12f7998a820d305a3433655226337",
+    "0c2ffad95dd2f399cb63a461eb9c9fc836b6f48f31e0b401b2cdf1d5eda5a067",
+    "ef602eea60af37676a285942c13a640876337231d31641faa5349ebc4ed5e9d3",
+    "cf0fdea3268e2cc59675e4f95569d95fcb0b26d18b25fa28a1946f61e459ff41",
+    "3ed8af4619130e61a0beb750eadd702a7f3b34b9b434286d6e06b7d9f93cc824",
+    "8cbeb721ca71fef24f62981080821901f719b2fa1e65b8348f2b5422aa08f59d",
+    "45e7a2d5fd990042ffe4b2db9fed35a7689b2f730aef85d1ed1bdd3b5685525f",
+    "8e662c3a6e826cdd4bd74aebeafe6b81fab641db8e441e412b8be2b02335a1ea",
+    "249b557ad5b0ee38b16a61313868c922479d59447bb0d94618f5d3961751e672",
+    "f69d0efbf446256cea154a3d6dc5b3379a235250c00dbf048647f9154c521bdd",
+    "e0c61df48661ce5126d1da7761d5e0a5770e79182f33f36518eb65a808060520",
+    "230628682b042c516e5c03ed655a7cfa1b2258b863640def346b01e148069efe",
+    "9d30825e49c9734ea0ee314788487bb3499e82ece731d60f7490f584d411c211",
+    "f91eaf119391584c768d01f6cba50092735fa294d137e737228c1f052af1fe7b",
+    "b0903f10906298c317b5f65eeef2ce0e39ed9fc14ce2d8a050b1df3e76739ea2",
+    "7d2e9177ef756e5cf4ba29238f1169aadd4b506c99da6dd3a59c80e35d6736d3",
+    "470a6f522569c321c3366cb414ed1474e59bfad31e9c4bfd6d7c8e7cdc8227e3",
+    "f8aa5924698e7fe9d442ae6c2e176d6ce459fbb7115dc615cc554b78a6083c7e",
+    "747b0e6f8b375dfd49a9f2dfd76069f5ddf8f99acef4bad61c3d0e55bc321cf2",
+    "c1821c8fe90e2dcc3ef4af1e28b7cd2e9185238576c550dc59ad9bff89e3e08f",
+    "ed8d26f4a884f76c77ecf005db7f7304931eb64fc85113a1c998632c7073ee07",
+    "034e4300f17cd66a2ac29758f3a1b218a5d3e81d8964ac6dfb957bfbce3a032b",
+    "2ad731c9ecf77a49410e2651571346ab8d7ccac7fd6171b3ca2c28d65dae0aa0",
+    "45290de07d554d7d483f7725f3b6d231f3bd8bcc5024d88666d2bb6ec085a813",
+    "83111fbfcc801341545f6a0e7dc4a1fa1837e23b6693b8e0e498b87c5c8200f3",
+    "ac297b0fcbe9c2923e5e551222dbc2948837c7e46dea475b6b7c34bebf7e3326",
+    "a531c1cbcd95d920c39ac68dcfacc05ab07967d222a0833ae105fc4c0ae57cd0",
+    "3f34bdc2af962e085d547b9c17d99e15982849f78d13d8bd4bd27278a7f49f85",
+    "1c99240f8e30d986eec2c9b2bb18f1293190cc0e09d642022b712b35038c6c2d",
+    "7ef07c0f7e57ab47ec2c43e343e791ac81945f0a0a37171a10e15c515ff0fdfc",
+    "c79890320cae531825aa7f4cf5d32d707e326852286c4c5adb37758b1b24bcc4",
+    "93efa531cc1fd0a9137e4fbe2c13e0f6ab824b6a2de526f96d1b46ec9d6c41f0",
+    "a749d5c748bf7e5c969be3b364ed00c0b2ca62ab7b1a16ac2e2cd186da1f82a7",
+    "affaa804d28c54bf7aafe62b15ebc94595da3e3e045c028c7e728d15cbdb8e2f",
+    "48f835a8189ef617a85a9cff3aa8206588ae2cce22f674f6c5749692f10ef171",
+    "1a27f74f83475826eaecb45a09527f18d9b402084b6a113a2453346f1dd82389",
+    "59ace46d2f0112290add0c337ed177dbbfd497ecf888254d36ec88984c494c15",
+    "0a51c62426ebcdb1bafe58212dd686dac132e5f51210e6da3c6cc9ffb29084d7",
+    "a96a7de688741504cf7398ad3b1fa5066c6215634f02dc5a5234d0c0b44ab4e1",
+    "8dd226365d3520b10ea4ac76cfe1ed4f706f4e453525a83a76c9653f519e7f90",
+    "881117c35cc00f3f24abb9c6b1baf6af95e094f8d5b6ec4d6ce1474bed936b1b",
+    "804e9838508fd8484193b65e35cb5b52e3a77f8fb894a5b43034c62be12bb751",
+    "3a1dd75c19aee6198047c320ea0454c20492e127c95be936834118a9110bf305",
+    "2f89f196c26f147cf9a5411d43cdd9f5a490f2a760f9a4262682c0a3e8652c6b",
+    "bfc9108128d2c8bb156aa1f4a8ee8fa695aa1e19c0bf6b2741cff75650befde4",
+    "73f7bb2813b982ae1e64f2f26428f61151ddfaa0e43f4f3d8b4fb57992509438",
+    "4125fdec467b36f11d6e14a5643f3a143b9e4980a3b6398860a96b8b21e2be9e",
+    "896d3cbfea77aad60b331e6f0ed11a1044cfcb956786c571aa93aabd82e4c453",
+    "03e1ce9788dd7f72318d069b3a38ed4bdfddf322a15dedd30c9c61f23dd22e42",
+    "4f1bbd6184d6bc1225e12fd4cda26652b20622fbe8a2c70e2b7576f583310e9c",
+    "358b3033827b3518c9ea3aba553ca4d4d74c9b245406d02a3cedfe90951059bb",
+    "f7c2e1db0104bbfda6ae420fe9d4a1e5598da560432ad8927a87189c3dfd59a6",
+    "0c03e6ace1c84217abf6da2cc4ee9bc13b9ff8918299f896fbad5de2d82e0944",
+    "5f68db40080724dd9d1542eab631d1a12ec6b38df8b49d9dea8f58a6475de82c",
+    "d3cd7da5f7b1580d1947405afc936da692daaf64e89692abaa9ca135f98029c2",
+    "3202315e9553195920cc5e6868861e78271dfea87a89313ed6c3fe1fc42a68ef",
+    "2b0916315756001a930f3a90c0358522ea634ac54434801e529308418a83005f",
+    "11176d1034d210da3f4f9e30deb38e7a51ab2b0d3c36fd5c6be112b728059d84",
+    "b20bba4201215220f59687f4c4335014076bda9a1df59da02238adf04e42efb6",
+    "b4f9fc2dc9418238fcd5f065db52484271f34e36e0f98e576539ef0eac0a2dd0",
+    "a779fa898e2abc1b3da470e345302046e6460ec3e5c55284ba0dccf4cf47ec6f",
+    "ef5671f8125001ec7bed6d10cd4c3befc037e9d0f0889913a952c46be05be986",
+    "06c9c11237156ce6a6f0db3e0d014dcea605b78ba2df1ba97e7514387d0d4697",
+    "76375680afa5c4b24e0da26fdb405220e7a7fca1cbcd73bded9b5386ee2c1d0c",
+]
