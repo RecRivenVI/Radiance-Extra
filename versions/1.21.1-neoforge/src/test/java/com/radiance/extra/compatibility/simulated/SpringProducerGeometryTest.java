@@ -245,12 +245,14 @@ class SpringProducerGeometryTest {
         SpringShaderVerification.attached(testOwner, testModel);
         try (ByteBufferBuilder allocator = new ByteBufferBuilder(8192)) {
             PBRVertexConsumer world =
-                    SpringWorldLowering.createConsumer(
-                            allocator,
-                            new SpringDrawContract.Draw(
-                                    worldLayer,
-                                    ResourceLocation.fromNamespaceAndPath(
-                                            "simulated", "textures/block/spring/spring.png")));
+                    (PBRVertexConsumer)
+                            SpringWorldLowering.createConsumer(
+                                    allocator,
+                                    new SpringDrawContract.Draw(
+                                            worldLayer,
+                                            ResourceLocation.fromNamespaceAndPath(
+                                                    "simulated",
+                                                    "textures/block/spring/spring.png")));
             Class<?> source =
                     Class.forName(
                             "dev.simulated_team.simulated.content.blocks.spring.SpringRenderer");

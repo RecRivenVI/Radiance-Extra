@@ -24,7 +24,6 @@
         "compatibility.flywheel.FlywheelConfigMixins",
         "compatibility.flywheel.FlywheelBackendOptionsMixins",
         "compatibility.flywheel.FlywheelProgramsReloaderMixins",
-        "compatibility.flywheel.FlywheelVisualizationManagerMixins",
         "compatibility.flywheel.FlywheelVisualOwnershipMixins",
         "compatibility.ponder.PonderUIRenderHelperMixins",
         "compatibility.sable.SableSubLevelVertexConsumerAccessor",

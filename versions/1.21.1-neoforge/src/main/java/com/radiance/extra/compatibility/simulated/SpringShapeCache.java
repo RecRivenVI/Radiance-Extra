@@ -37,7 +37,7 @@ public final class SpringShapeCache {
     }
 
     public static VertexConsumer consumer(VertexConsumer out) {
-        return com.radiance.client.render.RasterPreviewScope.active()
+        return com.radiance.api.render.RasterPreviewScope.active()
                 ? out
                 : com.radiance.api.render.SourceHooks.bulkConsumer(out, true);
     }

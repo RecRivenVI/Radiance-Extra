@@ -4,11 +4,10 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.radiance.api.render.DrawLayers;
+import com.radiance.api.render.RasterPreviewScope;
 import com.radiance.api.render.SourceHooks;
 import com.radiance.api.render.WorldScene;
-import com.radiance.client.proxy.vulkan.FramebufferProxy;
-import com.radiance.client.render.RasterPreviewScope;
-import com.radiance.client.vertex.PBRVertexConsumer;
 import com.radiance.extra.compatibility.catnip.CatnipTemplateGeometry;
 import com.radiance.render.contract.DrawStateSnapshot.UvTransform;
 import net.createmod.catnip.render.SpriteShiftEntry;
@@ -79,18 +78,10 @@ public abstract class CatnipTemplateGeometryMixins {
         VertexConsumer output = consumer;
         // Direct PT output needs no source dispatch. Resolve only known source lighting wrappers;
         // other decorators and raster previews retain their own behavior.
-        if (!(output instanceof PBRVertexConsumer)) output = SourceHooks.bulkConsumer(output, true);
-        if (!(output instanceof PBRVertexConsumer)) {
-            var stage = WorldScene.currentStage();
-            // A world callback can also render a preview to its own FBO. Only the actual
-            // main-world consumer wrappers may inherit PT's received-light policy.
-            if (!WorldScene.capturingWorld()
-                    || FramebufferProxy.boundFramebuffer(FramebufferProxy.DRAW_FRAMEBUFFER) != 0
-                    || (stage != null
-                            && stage.targetKind() != WorldScene.TargetKind.DEFAULT_WORLD)) {
-                original.call(input, consumer);
-                return;
-            }
+        if (!DrawLayers.isPhysical(output)) output = SourceHooks.bulkConsumer(output, true);
+        if (!DrawLayers.isPhysical(output) && !WorldScene.capturingDefaultWorld()) {
+            original.call(input, consumer);
+            return;
         }
         var pose = radiance$pose;
         pose.last().pose().set(input.last().pose()).mul(transforms.last().pose());

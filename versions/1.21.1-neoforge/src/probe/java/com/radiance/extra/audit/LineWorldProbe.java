@@ -133,7 +133,7 @@ public final class LineWorldProbe {
             LOG.info("LINE_WORLD cancelled-stage closed");
         }
         try (var source =
-                com.radiance.client.render.LineSources.enter(
+                com.radiance.api.render.LineSources.enter(
                         com.radiance.extra.integration.ExtraLineSources.SABLE)) {
             var wrapped =
                     new dev.ryanhcode.sable.render.dynamic_shade.SubLevelVertexConsumer(

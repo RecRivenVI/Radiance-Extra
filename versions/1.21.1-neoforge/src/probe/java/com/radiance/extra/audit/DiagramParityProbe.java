@@ -19,8 +19,10 @@ import org.lwjgl.system.MemoryUtil;
  * Opt-in isolated original-producer fixture, also runnable without Radiance for the GL reference.
  */
 public final class DiagramParityProbe {
+    private static final boolean PREVIEW =
+            "diagram-preview".equals(System.getProperty("radiance.audit.worldMaterials134"));
     private static final boolean ENABLED =
-            "1".equals(ExperimentAccess.getenv("RADIANCE_DIAGRAM_PARITY"));
+            PREVIEW || "1".equals(ExperimentAccess.getenv("RADIANCE_DIAGRAM_PARITY"));
     private static final boolean SPRING =
             "1".equals(ExperimentAccess.getenv("RADIANCE_DIAGRAM_SPRING"));
     private static final boolean SPRING_SHORT =
@@ -38,10 +40,16 @@ public final class DiagramParityProbe {
     private static boolean cleaned;
     private static boolean shortCameraSet;
     private static boolean shortWorldCaptured;
+    private static java.util.concurrent.CompletableFuture<?> reloaded;
+    private static java.util.concurrent.CompletableFuture<?> removed;
+    private static int readyFrames;
 
     public static void poll(Minecraft mc) {
         if (!ENABLED || mc.level == null || mc.player == null) return;
-        if (!Files.isRegularFile(mc.gameDirectory.toPath().resolve(".radiance-acceptance")))
+        if (!Files.isRegularFile(
+                mc.gameDirectory
+                        .toPath()
+                        .resolve(PREVIEW ? ".radiance-takeover-stages" : ".radiance-acceptance")))
             throw new IllegalStateException("Diagram fixture requires isolated marker");
         if (start == 0) {
             verifyPublishedSorting();
@@ -391,12 +399,52 @@ public final class DiagramParityProbe {
             } else if (!SPRING_SHORT && step == 5 && seconds >= 33) {
                 capture(mc, "scale3");
                 step++;
-                mc.reloadResourcePacks();
+                reloaded = mc.reloadResourcePacks();
             } else if (!SPRING_SHORT && step == 6 && seconds >= 42 && mc.getOverlay() == null) {
+                if (!reloaded.isDone()) return;
+                reloaded.join();
+                if (++readyFrames < 30) return;
                 capture(mc, "reloaded");
                 step++;
                 mc.screen.onClose();
             } else if (!SPRING_SHORT && step == 7 && seconds >= 46) {
+                if (PREVIEW) {
+                    var root = mc.gameDirectory.toPath();
+                    for (var label : List.of("initial", "rotated", "note", "scale3", "reloaded"))
+                        if (!Files.isRegularFile(
+                                root.resolve("screenshots/diagram-" + label + ".png"))) return;
+                    if (mc.screen != null || mc.getOverlay() != null) return;
+                    if (removed == null) {
+                        var server = mc.getSingleplayerServer();
+                        removed =
+                                server.submit(
+                                        () -> {
+                                            var levels =
+                                                    dev.ryanhcode.sable.api.sublevel
+                                                            .SubLevelContainer.getContainer(
+                                                            server.overworld());
+                                            var owner =
+                                                    Objects.requireNonNull(
+                                                            levels.getSubLevel(fixture),
+                                                            "Missing preview fixture");
+                                            levels.removeSubLevel(
+                                                    owner,
+                                                    dev.ryanhcode.sable.sublevel.storage
+                                                            .SubLevelRemovalReason.REMOVED);
+                                        });
+                        return;
+                    }
+                    if (!removed.isDone()) return;
+                    removed.join();
+                    if (dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(mc.level)
+                                    .getSubLevel(fixture)
+                            != null) return;
+                    LOG.info("DIAGRAM_PARITY released {}", fixture);
+                    Files.writeString(
+                            root.resolve("diagram-parity/preview-ready.txt"), fixture.toString());
+                    step++;
+                    return;
+                }
                 step++;
                 LOG.info("DIAGRAM_PARITY normal-stop");
                 mc.stop();
@@ -595,10 +643,11 @@ public final class DiagramParityProbe {
         for (String key : List.of("fbo", "finalFbo")) {
             Object fbo = field(diagram, key);
             int w = (Integer) call(fbo, "getWidth"), h = (Integer) call(fbo, "getHeight");
-            call(fbo, "bindRead");
-            ByteBuffer rgba = MemoryUtil.memAlloc(w * h * 4);
-            try {
-                if (vulkan)
+            ByteBuffer rgba = MemoryUtil.memAlloc(Math.multiplyExact(Math.multiplyExact(w, h), 4));
+            try (var scope = PREVIEW ? com.radiance.api.render.RasterPass.preserveTarget() : null) {
+                call(fbo, "bindRead");
+                if (PREVIEW) com.radiance.api.render.RasterPass.readRgba8(w, h, rgba);
+                else if (vulkan)
                     Class.forName("com.radiance.client.proxy.vulkan.FramebufferProxy")
                             .getMethod(
                                     "readPixels",
@@ -613,7 +662,7 @@ public final class DiagramParityProbe {
                 else org.lwjgl.opengl.GL11.glReadPixels(0, 0, w, h, 0x1908, 0x1401, rgba);
                 byte[] bytes = new byte[rgba.remaining()];
                 rgba.get(bytes);
-                Files.write(dir.resolve(name + "-" + key + ".rgba"), bytes);
+                if (!PREVIEW) Files.write(dir.resolve(name + "-" + key + ".rgba"), bytes);
                 try (var image = new NativeImage(w, h, false)) {
                     for (int y = 0; y < h; y++)
                         for (int x = 0; x < w; x++) {
@@ -630,7 +679,7 @@ public final class DiagramParityProbe {
                 Files.writeString(
                         dir.resolve(name + "-" + key + ".json"),
                         "{\"width\":" + w + ",\"height\":" + h + ",\"vulkan\":" + vulkan + "}");
-                if (key.equals("fbo")) {
+                if (!PREVIEW && key.equals("fbo")) {
                     rgba.clear();
                     if (vulkan)
                         Class.forName("com.radiance.client.proxy.vulkan.FramebufferProxy")
@@ -668,9 +717,10 @@ public final class DiagramParityProbe {
                 LOG.info("DIAGRAM_PARITY captured {} {} {}x{}", name, key, w, h);
             } finally {
                 MemoryUtil.memFree(rgba);
-                Class.forName("foundry.veil.api.client.render.framebuffer.AdvancedFbo")
-                        .getMethod("unbind")
-                        .invoke(null);
+                if (!PREVIEW)
+                    Class.forName("foundry.veil.api.client.render.framebuffer.AdvancedFbo")
+                            .getMethod("unbind")
+                            .invoke(null);
             }
         }
         var mainTarget = mc.getMainRenderTarget();

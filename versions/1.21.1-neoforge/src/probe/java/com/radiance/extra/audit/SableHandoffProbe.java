@@ -1262,6 +1262,14 @@ final class SableHandoffProbe {
         if (primary == null) throw new AssertionError("No primary slot for relocation regression");
         var origin = primary.getOrigin().immutable();
         primary.setDirty(true);
+        // Query the slot owner through the production lookup, independent of the backing container.
+        var lookup = ChunkProxy.class.getDeclaredMethod("primaryState", int.class);
+        lookup.setAccessible(true);
+        var original = java.util.Objects.requireNonNull(lookup.invoke(null, primary.index));
+        var important = original.getClass().getDeclaredField("interactive");
+        important.setAccessible(true);
+        if (!primary.isDirtyFromPlayer() || !important.getBoolean(original))
+            throw new AssertionError("Relocation must first acquire player priority");
         var prepared = new java.util.concurrent.atomic.AtomicBoolean();
         int[] callbacks = new int[2];
         try (var a = new SectionHandoff();
@@ -1277,11 +1285,7 @@ final class SableHandoffProbe {
                 if (primary.isDirtyFromPlayer())
                     throw new AssertionError(
                             "Relocated slot inherited the old player's dirty priority");
-                var states = ChunkProxy.class.getDeclaredField("chunkBuildStates");
-                states.setAccessible(true);
-                var state = ((Map<?, ?>) states.get(null)).get(primary.index);
-                var important = state.getClass().getDeclaredField("interactive");
-                important.setAccessible(true);
+                var state = java.util.Objects.requireNonNull(lookup.invoke(null, primary.index));
                 if (important.getBoolean(state))
                     throw new AssertionError(
                             "Relocated slot inherited Radiance's old interaction priority");
@@ -1292,8 +1296,19 @@ final class SableHandoffProbe {
                 throw new AssertionError("Relocating one slot published the remaining group");
             prepared.set(true);
             b.prepareCommit();
-            if (!a.tryCommit() || !b.tryCommit() || callbacks[0] != 1)
-                throw new AssertionError("Relocation left an unrelated joined scope stuck");
+            if (!a.tryCommit()
+                    || !b.tryCommit()
+                    || !a.tryCommit()
+                    || !b.tryCommit()
+                    || callbacks[0] != 1
+                    || callbacks[1] != 0)
+                throw new AssertionError(
+                        "Relocation left an unrelated joined scope stuck: "
+                                + a.waitingReason()
+                                + ", "
+                                + b.waitingReason()
+                                + ", "
+                                + Arrays.toString(callbacks));
         }
         result.put("relocatedJoinedMember", true);
         result.put("relocatedPriorityCleared", true);

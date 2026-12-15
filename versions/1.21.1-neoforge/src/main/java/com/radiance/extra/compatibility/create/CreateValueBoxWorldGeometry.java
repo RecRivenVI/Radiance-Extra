@@ -1,7 +1,7 @@
 package com.radiance.extra.compatibility.create;
 
 import com.radiance.api.render.WorldScene;
-import com.radiance.client.vertex.StorageVertexConsumerProvider;
+import com.radiance.api.render.WorldScene.Capture;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -17,44 +17,26 @@ public final class CreateValueBoxWorldGeometry {
     private CreateValueBoxWorldGeometry() {}
 
     public static CaptureToken begin(Object owner) {
-        Capture capture = new Capture(owner, new StorageVertexConsumerProvider(16384));
+        Capture capture = WorldScene.capture(owner, "create/value_box", 0);
         CAPTURES.get().push(capture);
         return new CaptureToken(capture, Thread.currentThread());
     }
 
     public static MultiBufferSource route(MultiBufferSource original) {
-        Deque<Capture> captures = CAPTURES.get();
-        if (captures.isEmpty()) {
-            return original;
-        }
-
-        StorageVertexConsumerProvider worldGeometry = captures.peek().worldGeometry();
-        return worldGeometry::getBuffer;
+        Capture capture = CAPTURES.get().peek();
+        return capture == null ? original : capture.buffers()::getBuffer;
     }
 
     private static void finish(Capture expected, boolean commit) {
         Deque<Capture> captures = CAPTURES.get();
-        if (captures.isEmpty()) {
-            throw new IllegalStateException("Create ValueBox capture stack is empty");
-        }
-
-        Capture capture = captures.pop();
-        if (captures.isEmpty()) {
-            CAPTURES.remove();
-        }
-        if (capture != expected) {
-            capture.worldGeometry().close();
+        if (captures.peek() != expected)
             throw new IllegalStateException(
                     "Create ValueBox world-geometry capture stack is unbalanced");
-        }
-        if (!commit || !capture.worldGeometry().hasBatches()) {
-            capture.worldGeometry().close();
-            return;
-        }
-        WorldScene.submitCaptured(capture.worldGeometry(), capture.owner(), "create/value_box");
+        captures.pop();
+        if (captures.isEmpty()) CAPTURES.remove();
+        if (commit) expected.submit();
+        else expected.close();
     }
-
-    private record Capture(Object owner, StorageVertexConsumerProvider worldGeometry) {}
 
     public static final class CaptureToken implements AutoCloseable {
         private final Capture capture;
@@ -69,6 +51,7 @@ public final class CreateValueBoxWorldGeometry {
 
         public void commit() {
             requireOwner();
+            if (closed) throw new IllegalStateException("Create ValueBox capture already closed");
             committed = true;
         }
 
@@ -76,11 +59,8 @@ public final class CreateValueBoxWorldGeometry {
         public void close() {
             if (closed) return;
             requireOwner();
-            try {
-                finish(capture, committed);
-            } finally {
-                closed = true;
-            }
+            finish(capture, committed);
+            closed = true;
         }
 
         private void requireOwner() {

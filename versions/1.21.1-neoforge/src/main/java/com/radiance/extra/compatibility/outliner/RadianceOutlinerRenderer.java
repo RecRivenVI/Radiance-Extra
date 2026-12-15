@@ -2,7 +2,6 @@ package com.radiance.extra.compatibility.outliner;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.radiance.api.render.WorldScene;
-import com.radiance.client.proxy.vulkan.FramebufferProxy;
 import com.radiance.extra.mixins.compatibility.catnip.OutlineParamsAccessor;
 import java.util.Map;
 import net.createmod.catnip.outliner.AABBOutline;
@@ -23,11 +22,7 @@ public final class RadianceOutlinerRenderer {
     private RadianceOutlinerRenderer() {}
 
     public static boolean isActive() {
-        if (FramebufferProxy.boundFramebuffer(FramebufferProxy.DRAW_FRAMEBUFFER) != 0) {
-            return false;
-        }
-        WorldScene.StageContext stage = WorldScene.currentStage();
-        return stage != null && stage.targetKind() == WorldScene.TargetKind.DEFAULT_WORLD;
+        return WorldScene.isDefaultTarget();
     }
 
     public static void render(

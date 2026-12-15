@@ -36,6 +36,33 @@ class SpringProviderPolicyTest {
     }
 
     @Test
+    void specialisedQuadConsumerRejectsOrdinaryLayersAndRetainsTheStaffCutout() {
+        var lock =
+                new RenderType(
+                        "simulated:lock",
+                        PBRVertexFormats.PBR_TRIANGLE,
+                        VertexFormat.Mode.QUADS,
+                        256,
+                        false,
+                        false,
+                        () -> {},
+                        () -> {}) {};
+        try (var allocator = new ByteBufferBuilder(1024)) {
+            assertNull(SimulatedVertexCompatibility.createQuadConsumer(allocator, layer));
+            var output = SimulatedVertexCompatibility.createQuadConsumer(allocator, lock);
+            assertTrue(com.radiance.api.render.DrawLayers.isPhysical(output));
+            for (int i = 0; i < 4; i++) output.addVertex(i, 0, 0).setColor(-1).setNormal(0, 1, 0);
+            try (var mesh = ((PBRVertexConsumer) output).end()) {
+                var data = mesh.vertexBuffer().duplicate().order(ByteOrder.nativeOrder());
+                assertEquals(1f, data.getFloat(offset(PBR_ALBEDO_EMISSION)));
+                assertEquals(
+                        com.radiance.render.contract.RenderAbi.ALPHA_CUTOUT_LOW,
+                        data.getInt(offset(PBR_POST_BASE) + 12));
+            }
+        }
+    }
+
+    @Test
     void providerInheritedEmissionCannotCrashOrFreezeSpringFactoryDraws() {
         Object testOwner = new Object(), testModel = new Object();
         SpringShaderVerification.verified(testModel);

@@ -1,6 +1,6 @@
 package com.radiance.extra.compatibility.simulated;
 
-import com.radiance.mixin_related.extensions.vulkan_render_integration.IGameRendererExt;
+import com.radiance.api.render.WorldView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -20,7 +20,7 @@ public final class SimulatedHandAnchor {
 
     public static Vec3 offset(Vector3dc cameraLocal) {
         var gameRenderer = Minecraft.getInstance().gameRenderer;
-        Matrix4f view = ((IGameRendererExt) gameRenderer).radiance$getRotationMatrix();
+        Matrix4f view = WorldView.cameraRotation(gameRenderer);
         if (view == null)
             return null; // No valid world camera yet; leave the original producer alone.
         Vector3d result = offset(cameraLocal, view);

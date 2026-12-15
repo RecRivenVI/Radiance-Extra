@@ -1,9 +1,8 @@
 package com.radiance.extra.compatibility.simulated;
 
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.radiance.client.render.RenderCaptureContract;
+import com.radiance.api.render.RasterPass;
 import com.radiance.extra.compatibility.veil.VeilAdapter;
-import com.radiance.render.contract.DrawTargetContract;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.render.vanilla.VanillaChunkedSubLevelRenderData;
 import dev.simulated_team.simulated.util.SimpleSubLevelGroupRenderer;
@@ -84,14 +83,12 @@ public final class SimulatedDiagramCompatibility {
         // Flush before rebinding: callers may still have paper/GUI vertices pending.
         Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
         Context previous = active;
-        var recovery = new SimulatedRenderRecovery();
-        SimulatedFramebufferRecovery.capture(recovery);
-        recovery.add(() -> active = previous);
-        active = new Context(resources, width, height);
-        try (var scope =
-                RenderCaptureContract.enter(
-                        DrawTargetContract.ScopeKind.GUI, "simulated-diagram")) {
-            recovery.run(() -> resources.lightmaps.run(original));
+        try (var scope = RasterPass.gui("simulated-diagram");
+                var bindings = RasterPass.preserveTarget()) {
+            active = new Context(resources, width, height);
+            resources.lightmaps.run(original);
+        } finally {
+            active = previous;
         }
     }
 
@@ -131,21 +128,9 @@ public final class SimulatedDiagramCompatibility {
             this.logicalWidth = logicalWidth;
             this.logicalHeight = logicalHeight;
             pixels = MemoryUtil.memAlloc(Math.multiplyExact(Math.multiplyExact(width, height), 4));
-            var recovery = new SimulatedRenderRecovery();
-            SimulatedFramebufferRecovery.capture(recovery);
-            try {
-                recovery.run(
-                        () -> {
-                            VeilAdapter.bindFramebufferRead(target);
-                            com.radiance.client.render.AttachmentOperations.readPixels(
-                                    0,
-                                    0,
-                                    width,
-                                    height,
-                                    0x1908,
-                                    0x1401,
-                                    MemoryUtil.memAddress(pixels));
-                        });
+            try (var ignored = RasterPass.preserveTarget()) {
+                VeilAdapter.bindFramebufferRead(target);
+                RasterPass.readRgba8(width, height, pixels);
             } catch (RuntimeException | Error failure) {
                 MemoryUtil.memFree(pixels);
                 throw failure;

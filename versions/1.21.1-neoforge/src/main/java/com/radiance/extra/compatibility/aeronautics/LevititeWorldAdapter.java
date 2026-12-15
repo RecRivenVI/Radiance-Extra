@@ -2,12 +2,12 @@ package com.radiance.extra.compatibility.aeronautics;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.radiance.api.render.*;
-import com.radiance.client.proxy.vulkan.TextureProxy;
-import com.radiance.client.texture.TextureTasks;
+import com.radiance.api.render.RenderResources;
 import com.radiance.extra.compatibility.sable.SableSceneRegistry;
 import com.radiance.extra.mixins.compatibility.aeronautics.LevititeMotionAccessor;
 import com.radiance.render.contract.DrawStateSnapshot;
 import com.radiance.render.contract.RenderAbi;
+import com.radiance.render.contract.TextureHandle;
 import dev.eriksonn.aeronautics.content.blocks.levitite.LevititeShaderManager;
 import dev.eriksonn.aeronautics.index.AeroBlocks;
 import dev.ryanhcode.sable.Sable;
@@ -71,8 +71,8 @@ public final class LevititeWorldAdapter {
         }
         if (MESHES.isEmpty()) return;
         var mc = Minecraft.getInstance();
-        TextureTasks.Owner atlas =
-                TextureProxy.TASKS.owner(
+        TextureHandle atlas =
+                RenderResources.textureHandle(
                         mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId());
         if (atlas == null) return;
         float time = level.getGameTime() % 100000 + partial;
@@ -268,8 +268,8 @@ public final class LevititeWorldAdapter {
                             blur
                                     ? RenderResources.Sampling.LINEAR
                                     : RenderResources.Sampling.NEAREST,
-                            RenderResources.Sampling.NEAREST);
-            TextureProxy.setClamp(noise.id(), 0);
+                            RenderResources.Sampling.NEAREST,
+                            RenderResources.Address.REPEAT);
             ByteBuffer pixels =
                     MemoryUtil.memAlloc(image.getWidth() * image.getHeight() * 4)
                             .order(ByteOrder.nativeOrder());
@@ -375,7 +375,7 @@ public final class LevititeWorldAdapter {
 
         void draw(
                 State state,
-                TextureTasks.Owner atlas,
+                TextureHandle atlas,
                 float time,
                 ClientLevel level,
                 LocalModelBatch batch) {
@@ -532,8 +532,7 @@ public final class LevititeWorldAdapter {
                     geometry.getFloat(at), geometry.getFloat(at + 4), geometry.getFloat(at + 8));
         }
 
-        private void parameters(
-                State s, TextureTasks.Owner atlas, float time, int material, int sign) {
+        private void parameters(State s, TextureHandle atlas, float time, int material, int sign) {
             put(
                     0,
                     (float) (origin.getX() - s.rotationPoint.x),

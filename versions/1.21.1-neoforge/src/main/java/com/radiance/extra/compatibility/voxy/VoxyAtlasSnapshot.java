@@ -1,11 +1,11 @@
 package com.radiance.extra.compatibility.voxy;
 
-import com.radiance.client.texture.TextureTasks;
+import com.radiance.render.contract.TextureHandle;
 import org.lwjgl.system.MemoryUtil;
 
 /** A bounded CPU mirror of the block atlas, captured inside the owned texture-upload task. */
 public final class VoxyAtlasSnapshot {
-    private static TextureTasks.Owner texture;
+    private static TextureHandle texture;
     private static int width;
     private static int height;
     private static int[] pixels;
@@ -14,7 +14,7 @@ public final class VoxyAtlasSnapshot {
 
     public record Snapshot(int width, int height, int[] pixels) {}
 
-    public static synchronized void begin(TextureTasks.Owner owner, int w, int h) {
+    public static synchronized void begin(TextureHandle owner, int w, int h) {
         if (!VoxyPresence.PRESENT) return;
         if (owner == null)
             throw new IllegalArgumentException("Voxy block atlas has no texture owner");
@@ -27,7 +27,7 @@ public final class VoxyAtlasSnapshot {
     }
 
     public static synchronized void upload(
-            TextureTasks.Owner owner,
+            TextureHandle owner,
             int level,
             long address,
             int sourceWidth,

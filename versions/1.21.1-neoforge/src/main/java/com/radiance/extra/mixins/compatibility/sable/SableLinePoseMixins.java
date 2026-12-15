@@ -2,8 +2,7 @@ package com.radiance.extra.mixins.compatibility.sable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.radiance.client.vertex.CapturedLineVertexConsumer;
-import com.radiance.client.vertex.LineSectionReference;
+import com.radiance.api.render.LineSectionReference;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,7 +17,7 @@ public abstract class SableLinePoseMixins implements VertexConsumer, LineSection
 
     @Override
     public VertexConsumer addVertex(Matrix4f pose, float x, float y, float z) {
-        if (delegate instanceof CapturedLineVertexConsumer) {
+        if (delegate instanceof LineSectionReference) {
             delegate.addVertex(pose, x, y, z);
             return this;
         }

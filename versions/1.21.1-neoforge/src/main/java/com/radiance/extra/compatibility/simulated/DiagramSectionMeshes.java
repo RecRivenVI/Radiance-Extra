@@ -1,7 +1,7 @@
 package com.radiance.extra.compatibility.simulated;
 
 import com.mojang.blaze3d.vertex.VertexBuffer;
-import com.radiance.client.render.RasterPreviewScope;
+import com.radiance.api.render.RasterPreviewScope;
 import com.radiance.extra.mixins.compatibility.simulated.SimulatedDiagramSectionAccessor;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -89,18 +89,13 @@ public final class DiagramSectionMeshes implements AutoCloseable {
                                     new SectionCompiler(
                                             minecraft.getBlockRenderer(),
                                             minecraft.getBlockEntityRenderDispatcher());
-                            // Sable draws the compiled section indices unchanged, including in a
-                            // diagram.
-                            // Preserve the compile-time policy rather than re-sorting from the
-                            // diagram camera.
+                            // Diagram indices follow the compiled section, not the preview camera.
                             var sorting =
-                                    result.compiled
-                                                    instanceof
-                                                    com.radiance.client.render.RasterCompiledSection
-                                                            published
-                                            ? published.rasterSorting()
-                                            : ((SimulatedDiagramSectionAccessor) section)
-                                                    .radiance$createVertexSorting();
+                                    com.radiance.api.render.SectionMeshes.sorting(
+                                            result.compiled,
+                                            () ->
+                                                    ((SimulatedDiagramSectionAccessor) section)
+                                                            .radiance$createVertexSorting());
                             var data =
                                     compiler.compile(
                                             SectionPos.of(origin),

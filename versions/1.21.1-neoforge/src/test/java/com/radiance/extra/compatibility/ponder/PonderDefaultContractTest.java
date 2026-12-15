@@ -1,11 +1,13 @@
 package com.radiance.extra.compatibility.ponder;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.objectweb.asm.Opcodes.*;
 
 import com.google.gson.JsonParser;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
+import org.objectweb.asm.tree.*;
 
 /** Supplemental wiring guard; actual rendering is exercised by the isolated Catnip smoke. */
 class PonderDefaultContractTest {
@@ -20,17 +22,30 @@ class PonderDefaultContractTest {
             assertTrue(node.fields.isEmpty());
             assertEquals(1, node.methods.size());
             var method = node.methods.getFirst();
-            assertTrue((method.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0);
+            assertEquals(ACC_PUBLIC | ACC_STATIC, method.access);
+            assertEquals(
+                    "(Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;"
+                            + "Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;IZZ"
+                            + "Lnet/minecraft/client/renderer/RenderType$CompositeState;)"
+                            + "Lnet/minecraft/client/renderer/RenderType$CompositeRenderType;",
+                    method.desc);
             assertEquals("catnip$create", method.name);
             assertEquals(1, method.visibleAnnotations.size());
             var invoker = method.visibleAnnotations.getFirst();
             assertEquals("Lorg/spongepowered/asm/mixin/gen/Invoker;", invoker.desc);
             assertEquals(java.util.List.of("value", "create"), invoker.values);
-            String hash =
-                    java.util.HexFormat.of()
-                            .formatHex(
-                                    java.security.MessageDigest.getInstance("SHA-256")
-                                            .digest(bytes));
+            var instructions = new java.util.ArrayList<AbstractInsnNode>();
+            for (var op : method.instructions) if (op.getOpcode() >= 0) instructions.add(op);
+            assertEquals(
+                    java.util.List.of(NEW, DUP, LDC, INVOKESPECIAL, ATHROW),
+                    instructions.stream().map(AbstractInsnNode::getOpcode).toList());
+            assertEquals("java/lang/AssertionError", ((TypeInsnNode) instructions.getFirst()).desc);
+            assertInstanceOf(String.class, ((LdcInsnNode) instructions.get(2)).cst);
+            var init = (MethodInsnNode) instructions.get(3);
+            assertEquals("java/lang/AssertionError", init.owner);
+            assertEquals("<init>", init.name);
+            assertEquals("(Ljava/lang/Object;)V", init.desc);
+            assertTrue(method.tryCatchBlocks.isEmpty());
             try (var plugin =
                     getClass()
                             .getResourceAsStream(
@@ -47,12 +62,9 @@ class PonderDefaultContractTest {
                 for (var instruction : onLoad.instructions)
                     if (instruction instanceof org.objectweb.asm.tree.LdcInsnNode value)
                         constants.add(value.cst);
-                int resource = constants.indexOf(path.substring(1));
-                assertTrue(resource > 0, "Actual source Mixin must be registered");
-                assertEquals(
-                        hash,
-                        constants.get(resource + 1),
-                        "Only reviewed bytes may bypass capture");
+                assertFalse(
+                        constants.contains(path.substring(1)),
+                        "A pure invoker must not need per-build registration");
             }
         }
     }

@@ -18,7 +18,7 @@ public abstract class SpringWorldLoweringMixin {
     private static void audit$springConsumer(
             ByteBufferBuilder allocator,
             SpringDrawContract.Draw draw,
-            CallbackInfoReturnable<PBRVertexConsumer> cir) {
-        SpringWorldProbe.consumer(cir.getReturnValue());
+            CallbackInfoReturnable<com.mojang.blaze3d.vertex.VertexConsumer> cir) {
+        SpringWorldProbe.consumer((PBRVertexConsumer) cir.getReturnValue());
     }
 }

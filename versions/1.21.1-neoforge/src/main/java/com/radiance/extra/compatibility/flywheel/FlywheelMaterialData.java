@@ -1,6 +1,6 @@
 package com.radiance.extra.compatibility.flywheel;
 
-import com.radiance.client.proxy.vulkan.TextureProxy;
+import com.radiance.api.render.RenderResources;
 import com.radiance.render.contract.RenderAbi;
 import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.backend.BackendConfig;
@@ -24,7 +24,7 @@ record FlywheelMaterialData(int textureId, int alphaMode, int flags, String key)
     static FlywheelMaterialData capture(Material material) {
         ResourceLocation texture = material.texture();
         int textureId = Minecraft.getInstance().getTextureManager().getTexture(texture).getId();
-        if (textureId == 0 || TextureProxy.imageMetadata(textureId) == null) {
+        if (textureId == 0 || !RenderResources.hasImage(textureId)) {
             throw new IllegalStateException(
                     "Flywheel material texture is not live in Vulkan: " + texture);
         }
@@ -41,8 +41,7 @@ record FlywheelMaterialData(int textureId, int alphaMode, int flags, String key)
         int flags =
                 (material.useOverlay() ? USE_OVERLAY : 0)
                         | (material.useLight() ? USE_LIGHT : 0)
-                        | com.radiance.client.render.MaterialFaces.withEnabled(
-                                material.backfaceCulling())
+                        | com.radiance.api.render.DrawLayers.faceFlags(material.backfaceCulling())
                         | (material.polygonOffset() ? POLYGON_OFFSET : 0)
                         | (material.ambientOcclusion() ? AMBIENT_OCCLUSION : 0)
                         | (material.writeMask().color() ? WRITE_COLOR : 0)

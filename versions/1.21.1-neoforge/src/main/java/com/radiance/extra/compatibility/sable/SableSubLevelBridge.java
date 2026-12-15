@@ -1,10 +1,7 @@
 package com.radiance.extra.compatibility.sable;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.radiance.client.proxy.world.ChunkProxy;
-import com.radiance.client.proxy.world.EntityProxy;
-import com.radiance.client.vertex.StorageVertexConsumerProvider;
+import com.radiance.api.render.WorldLines;
 import com.radiance.extra.compatibility.veil.VeilAdapter;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.mixinhelpers.block_outline_render.SubLevelCamera;
@@ -16,9 +13,7 @@ import java.util.List;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
-import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -82,10 +77,6 @@ public final class SableSubLevelBridge {
         if (net.neoforged.fml.ModList.get().isLoaded("sable")) SableSceneRegistry.drawSingles();
     }
 
-    public static void markDirty(SectionRenderDispatcher.RenderSection section) {
-        ChunkProxy.enqueueExternalRebuild(section);
-    }
-
     /**
      * Resolves the selected plot block back to its sublevel and supplies both the camera-relative
      * event transform used by NeoForge highlights and the local transform used by Radiance's own
@@ -137,101 +128,75 @@ public final class SableSubLevelBridge {
         }
         PoseStack pose = new PoseStack();
         Vec3 cameraPosition = camera.getPosition();
-        // The grey bound box is axis-aligned in camera-relative world: it only follows the
-        // sub-level position, so it keeps the world-origin line frame.
-        StorageVertexConsumerProvider axisStorage = new StorageVertexConsumerProvider(4096, 1.0F);
-        try {
-            for (Object subLevel : subLevels) {
-                var source = (ClientSubLevel) subLevel;
-                var bounds = source.boundingBox();
-                if (bounds == null) {
-                    continue;
-                }
-                LevelRenderer.renderLineBox(
-                        pose,
-                        axisStorage.getBuffer(RenderType.lines()),
-                        bounds.minX() - cameraPosition.x,
-                        bounds.minY() - cameraPosition.y,
-                        bounds.minZ() - cameraPosition.z,
-                        bounds.maxX() - cameraPosition.x,
-                        bounds.maxY() - cameraPosition.y,
-                        bounds.maxZ() - cameraPosition.z,
-                        0.5F,
-                        0.5F,
-                        0.5F,
-                        0.7F);
-
-                var plot = source.getPlot();
-                var plotBounds = plot == null ? null : plot.getBoundingBox();
-                PoseComponents renderPose = readPose(source.renderPose(partialTick));
-                if (plotBounds == null || renderPose == null) {
-                    continue;
-                }
-
-                // The plot box and rotation marker are drawn in the sub-level's own frame, so they
-                // carry its full orientation.
-                StorageVertexConsumerProvider posedStorage =
-                        new StorageVertexConsumerProvider(4096, 1.0F);
-                VertexConsumer consumer = posedStorage.getBuffer(RenderType.lines());
-                Quaternionf orientation = new Quaternionf(renderPose.orientation);
-                pose.pushPose();
-                try {
-                    pose.translate(
-                            renderPose.position.x - cameraPosition.x,
-                            renderPose.position.y - cameraPosition.y,
-                            renderPose.position.z - cameraPosition.z);
-                    pose.mulPose(orientation);
-                    LevelRenderer.renderLineBox(
-                            pose,
-                            consumer,
-                            plotBounds.minX() - renderPose.rotationPoint.x,
-                            plotBounds.minY() - renderPose.rotationPoint.y,
-                            plotBounds.minZ() - renderPose.rotationPoint.z,
-                            plotBounds.maxX() + 1.0 - renderPose.rotationPoint.x,
-                            plotBounds.maxY() + 1.0 - renderPose.rotationPoint.y,
-                            plotBounds.maxZ() + 1.0 - renderPose.rotationPoint.z,
-                            0.9F,
-                            0.5F,
-                            0.5F,
-                            1.0F);
-                    LevelRenderer.renderLineBox(
-                            pose,
-                            consumer,
-                            -2.0F / 16.0F,
-                            -2.0F / 16.0F,
-                            -2.0F / 16.0F,
-                            2.0F / 16.0F,
-                            2.0F / 16.0F,
-                            2.0F / 16.0F,
-                            0.7F,
-                            0.7F,
-                            0.5F,
-                            1.0F);
-                } finally {
-                    pose.popPose();
-                }
-
-                EntityProxy.queueDefaultWorldDebugLines(
-                        posedStorage,
-                        0.0,
-                        0.0,
-                        0.0,
-                        "sable_sublevel",
-                        com.radiance.client.constant.Constants.Coordinates.CAMERA_SHIFT,
-                        EntityProxy.lineFrameFromOrientation(orientation));
-            }
-        } catch (RuntimeException | Error failure) {
-            axisStorage.close();
-            throw failure;
-        }
-        EntityProxy.queueDefaultWorldDebugLines(
-                axisStorage,
-                0.0,
-                0.0,
-                0.0,
+        WorldLines.debug(
                 "sable_sublevel",
-                com.radiance.client.constant.Constants.Coordinates.CAMERA_SHIFT,
-                null);
+                null,
+                axis -> {
+                    for (Object subLevel : subLevels) {
+                        var source = (ClientSubLevel) subLevel;
+                        var bounds = source.boundingBox();
+                        if (bounds == null) continue;
+                        LevelRenderer.renderLineBox(
+                                pose,
+                                axis,
+                                bounds.minX() - cameraPosition.x,
+                                bounds.minY() - cameraPosition.y,
+                                bounds.minZ() - cameraPosition.z,
+                                bounds.maxX() - cameraPosition.x,
+                                bounds.maxY() - cameraPosition.y,
+                                bounds.maxZ() - cameraPosition.z,
+                                0.5F,
+                                0.5F,
+                                0.5F,
+                                0.7F);
+
+                        var plot = source.getPlot();
+                        var box = plot == null ? null : plot.getBoundingBox();
+                        if (box == null) continue;
+                        var renderPose = readPose(source.renderPose(partialTick));
+                        if (renderPose == null) continue;
+                        // Keep optional source classes out of the lambda's JVM descriptor. The
+                        // bridge
+                        // is inspected even in packs that have no sub-level implementation.
+                        var pivot = renderPose.rotationPoint;
+                        var local =
+                                new net.minecraft.world.phys.AABB(
+                                        box.minX() - pivot.x,
+                                        box.minY() - pivot.y,
+                                        box.minZ() - pivot.z,
+                                        box.maxX() + 1.0 - pivot.x,
+                                        box.maxY() + 1.0 - pivot.y,
+                                        box.maxZ() + 1.0 - pivot.z);
+                        drawLocalBox(pose, local, renderPose, cameraPosition);
+                    }
+                });
+    }
+
+    private static void drawLocalBox(
+            PoseStack pose,
+            net.minecraft.world.phys.AABB local,
+            PoseComponents transform,
+            Vec3 camera) {
+        Quaternionf orientation = new Quaternionf(transform.orientation);
+        pose.pushPose();
+        try {
+            pose.translate(
+                    transform.position.x - camera.x,
+                    transform.position.y - camera.y,
+                    transform.position.z - camera.z);
+            pose.mulPose(orientation);
+            WorldLines.debug(
+                    "sable_sublevel",
+                    orientation,
+                    lines -> {
+                        LevelRenderer.renderLineBox(pose, lines, local, 0.9F, 0.5F, 0.5F, 1.0F);
+                        LevelRenderer.renderLineBox(
+                                pose, lines, -0.125, -0.125, -0.125, 0.125, 0.125, 0.125, 0.7F,
+                                0.7F, 0.5F, 1.0F);
+                    });
+        } finally {
+            pose.popPose();
+        }
     }
 
     /**
@@ -339,11 +304,10 @@ public final class SableSubLevelBridge {
 
                 setBlockEntityCamera(
                         dispatcher, localCameraPosition(camera.getPosition(), components));
-                EntityProxy.queueSpatialBlockEntities(
+                member.space.blockEntities(
                         blockEntities,
                         dispatcher,
                         partialTick,
-                        member.space,
                         member.origin,
                         System.identityHashCode(subLevel),
                         com.radiance.extra.integration.ExtraLineSources.SABLE,

@@ -1,6 +1,6 @@
 # 开发与构建
 
-本仓库独立构建，与 Radiance 目录同级，不被本体 Gradle 包含。先在配套本体仓库执行本地开发构件发布；只写本机 Maven，不推送远端：
+本仓库独立构建，与 `Radiance` 目录同级，不被本体 Gradle 包含。现行过渡期先在配套本体仓库执行本地开发构件发布（只写本机 Maven，不推送远端）：
 
 ```powershell
 .\gradlew.bat :version:1.21.1-neoforge:publishToMavenLocal
@@ -14,14 +14,8 @@
 .\gradlew.bat verifyCompliance --strict
 ```
 
-`target.properties` 的 `radiance_version` 固定 `Radiance-game` 与探针用 `Radiance-probe`；不复制 API，也不把它们内嵌到 Extra。本体同版本的旧构建可能没有新 API，必须使用当前交付配对。API 数据合同和 Native 版本从本体生成定义取值，不在此处另抄。
+## 隔离边界与 Phase 0–4 演进契约
 
-访问变换在构建时从本体开发 JAR 提取，独立测试因此使用同一 Minecraft 访问合同。第三方嵌入库也由自己的固定输入提取；没有相应模组时，仅在实际运行中跳过其适配器，编译仍需要登记的输入。本机路径只在 local.toml，不引用本体仓库的源码目录。
-
-产品 Mixin、第三方源格式与专项算法在本仓库；共性执行在本体公共平台。探针与原生工具不进入 Extra 产品 JAR。当前配置缓存因测试任务的本地构件系统属性捕获 Gradle 配置而关闭，不修改模板绕过检查。
-
-公共能力以本体的《渲染平台公共接入》为准。Voxy 投影纹理和 Sable 持久缓冲通过 `RenderResources` 持有并释放；来源图层和特殊程序资格在本仓库解释。Veil 仍使用已界定的 framebuffer／顶点数组／程序互操作，不为改包名重复实现。不得直接改本体的可变纹理映射或取得 Vulkan 对象及设备地址。
-
-组合运行使用本体发行 JAR 和 Extra 发行 JAR 两份实际产物。首次候选的项目内会话与人工步骤由上层 `validations/conformance-takeover/` 工具准备；不向 Prism 投放，不启动用户实例。
-
-浮空水晶的世界几何计算程序在构建时编译；使用 `VULKAN_SDK` 中的 glslangValidator，未设置该变量时从 PATH 查找。需要完整 Vulkan SDK，编译产物随 Extra 发布。
+1. 本仓使用 `radiance-api` 编译公共调用，Veil 桥接仍有一组类需要 `Radiance-game` 的 `host` 分类。`check` 会运行 `verifyPublicAdapters`，移除宿主后单独编译剩余源码。开发和单测通过 `Radiance-probe` 的 `access` 分类取得与主包同源的访问转换配置。详见[适配器架构](../design/architecture-extra_adapters.md)。
+2. **版本事实与本地输入**：API 数据合同与 ABI 版本以主仓 `render_abi.def` 为准，本仓 `target.properties` 与 [inputs.toml](../../inputs.toml) 登记开发依赖；本机文件路径仅写被忽略的 `local.toml`。自 Phase 2 起不再于同版本迭代中累积数十条 `inputs.toml` 哈希，仅在里程碑冻结时登记单条权威构建哈希。
+3. **验证与隔离运行**：产品 Mixin、来源格式转换与特定适配保留在本仓库，探针与原生工具不进入 Extra 产品 JAR；自动运行严格使用项目内 1920×1080 静音隔离实例，不直接操作 Prism。浮空水晶世界计算着色器构建期调用 `VULKAN_SDK` 中的 `glslangValidator` 编译打包。

@@ -262,18 +262,18 @@ public final class SableSceneRegistry {
                     var entry = ENTRIES.get(parent);
                     if (entry != null) {
                         entry.beginHandoff();
-                        entry.handoff.participant(
-                                SableRenderPublications.retainSource(
-                                        level,
-                                        parent,
-                                        () -> {
-                                            var next = ENTRIES.get(child);
-                                            return next == null
-                                                    ? !SPLITS.containsKey(child)
-                                                    : next.removed
-                                                            || (next.renderData != null
-                                                                    && !next.sectionsDirty);
-                                        }));
+                        SableRenderPublications.retainSource(
+                                entry.handoff,
+                                level,
+                                parent,
+                                () -> {
+                                    var next = ENTRIES.get(child);
+                                    return next == null
+                                            ? !SPLITS.containsKey(child)
+                                            : next.removed
+                                                    || (next.renderData != null
+                                                            && !next.sectionsDirty);
+                                });
                     }
                 });
     }
@@ -617,14 +617,14 @@ public final class SableSceneRegistry {
                 var anchor = previous == null ? worldMinimum : previous.getPlot().getCenterBlock();
                 var mapping = SableBlockMapping.aligned(incomingMatrix, anchor);
                 if (mapping != null) {
-                    handoff.participant(
-                            SableRenderPublications.transfer(
-                                    level,
-                                    previous,
-                                    source,
-                                    mapping::apply,
-                                    blockEntities.stream().map(BlockEntity::getBlockPos).toList(),
-                                    position -> level.getBlockEntity(position)));
+                    SableRenderPublications.transfer(
+                            handoff,
+                            level,
+                            previous,
+                            source,
+                            mapping::apply,
+                            blockEntities.stream().map(BlockEntity::getBlockPos).toList(),
+                            position -> level.getBlockEntity(position));
                 } else unmappedTransfers++;
                 incomingTransfer = false;
             }
@@ -652,16 +652,16 @@ public final class SableSceneRegistry {
                                 merge.from,
                                 merge.to);
             var transform = mapping;
-            handoff.participant(
-                    SableRenderPublications.transfer(
-                            level,
-                            source,
-                            destination,
-                            transform::apply,
-                            blockEntities.stream()
-                                    .map(entity -> transform.apply(entity.getBlockPos()))
-                                    .toList(),
-                            position -> level.getBlockEntity(position)));
+            SableRenderPublications.transfer(
+                    handoff,
+                    level,
+                    source,
+                    destination,
+                    transform::apply,
+                    blockEntities.stream()
+                            .map(entity -> transform.apply(entity.getBlockPos()))
+                            .toList(),
+                    position -> level.getBlockEntity(position));
         }
 
         void includeLogicalBounds() {

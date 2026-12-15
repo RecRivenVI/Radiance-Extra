@@ -2,7 +2,6 @@ package com.radiance.extra.mixins.compatibility.simulated;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.radiance.extra.compatibility.simulated.SimulatedFramebufferRecovery;
 import com.radiance.extra.compatibility.simulated.SimulatedRenderRecovery;
 import foundry.veil.api.client.render.MatrixStack;
 import foundry.veil.api.event.VeilRenderLevelStageEvent;
@@ -51,7 +50,7 @@ public abstract class SimulatedEndSeaShadowMixins {
         SimulatedRenderRecovery recovery = new SimulatedRenderRecovery();
         boolean previous = isRenderingShadowMap;
         recovery.add(() -> isRenderingShadowMap = previous);
-        SimulatedFramebufferRecovery.capture(recovery);
+        recovery.add(com.radiance.api.render.RasterPass.preserveTarget()::close);
         com.radiance.extra.compatibility.simulated.SimulatedDiagramCompatibility.worldMask(
                 () ->
                         recovery.run(

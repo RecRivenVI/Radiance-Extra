@@ -22,9 +22,7 @@ public final class SimulatedIntegration
     }
 
     public VertexConsumer quadConsumer(ByteBufferBuilder a, RenderType t) {
-        return prioritySurface(t) || supportsColourState(t)
-                ? SimulatedVertexCompatibility.createQuadConsumer(a, t)
-                : null;
+        return SimulatedVertexCompatibility.createQuadConsumer(a, t);
     }
 
     public boolean prioritySurface(RenderType t) {

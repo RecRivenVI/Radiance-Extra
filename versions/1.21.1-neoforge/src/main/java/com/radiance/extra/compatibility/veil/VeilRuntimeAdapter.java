@@ -1,9 +1,8 @@
 package com.radiance.extra.compatibility.veil;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.radiance.api.render.RasterPass;
 import com.radiance.client.proxy.vulkan.RendererProxy;
-import com.radiance.client.render.AfterWorldRender;
-import com.radiance.client.render.WorldRasterPass;
 import foundry.veil.api.client.render.VeilRenderSystem;
 import foundry.veil.api.client.render.VeilRenderer;
 import foundry.veil.api.client.render.VeilShaderLimits;
@@ -61,23 +60,15 @@ public final class VeilRuntimeAdapter {
     }
 
     public static boolean deferPost(VeilRenderLevelStageEvent.Stage stage) {
-        if (stage == null
-                || !AfterWorldRender.isActive()
-                || com.radiance.client.proxy.vulkan.FramebufferProxy.boundFramebuffer(
-                                com.radiance.client.proxy.vulkan.FramebufferProxy.DRAW_FRAMEBUFFER)
-                        != 0) {
-            return false;
-        }
-        WorldRasterPass.defer(
-                com.radiance.render.contract.StagePermissions.resolve(
-                        com.radiance.render.contract.StagePermissions.Producer.VEIL_POST_PROCESS,
-                        com.radiance.render.contract.StagePermissions.Target.DEFAULT_WORLD),
-                stage == VeilRenderLevelStageEvent.Stage.AFTER_LEVEL ? 200 : 0,
-                "veil:after_level_post",
-                RenderSystem.getModelViewMatrix(),
-                RenderSystem.getProjectionMatrix(),
-                () -> VeilRenderSystem.renderPost(stage));
-        return true;
+        return stage != null
+                && RasterPass.deferPost(
+                        com.radiance.render.contract.StagePermissions.resolve(
+                                com.radiance.render.contract.StagePermissions.Producer
+                                        .RESOLVED_WORLD_POST_PROCESS,
+                                com.radiance.render.contract.StagePermissions.Target.DEFAULT_WORLD),
+                        stage == VeilRenderLevelStageEvent.Stage.AFTER_LEVEL ? 200 : 0,
+                        "veil:after_level_post",
+                        () -> VeilRenderSystem.renderPost(stage));
     }
 
     public static boolean unsupportedOpenGlCapability() {

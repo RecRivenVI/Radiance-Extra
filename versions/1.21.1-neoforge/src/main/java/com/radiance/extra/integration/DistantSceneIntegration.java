@@ -2,8 +2,8 @@ package com.radiance.extra.integration;
 
 import com.radiance.api.render.LodScene;
 import com.radiance.api.render.SourceIntegration;
-import com.radiance.client.texture.TextureTasks;
 import com.radiance.extra.compatibility.voxy.*;
+import com.radiance.render.contract.TextureHandle;
 
 public final class DistantSceneIntegration
         implements SourceIntegration.World, SourceIntegration.Spatial, SourceIntegration.Textures {
@@ -36,12 +36,12 @@ public final class DistantSceneIntegration
         LodScene.nearEmpty(slot, x, y, z);
     }
 
-    public void atlas(TextureTasks.Owner o, int w, int h) {
+    public void atlas(TextureHandle o, int w, int h) {
         VoxyAtlasSnapshot.begin(o, w, h);
     }
 
     public void upload(
-            TextureTasks.Owner o,
+            TextureHandle o,
             int level,
             long address,
             int sw,

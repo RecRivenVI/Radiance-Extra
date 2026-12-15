@@ -2,27 +2,20 @@ package com.radiance.extra.compatibility.catnip;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.radiance.api.render.WorldScene;
-import com.radiance.client.vertex.StorageVertexConsumerProvider;
 import net.createmod.catnip.render.SuperRenderTypeBuffer;
 import net.minecraft.client.renderer.RenderType;
 
 /** Captures Catnip's original cuboids and textured faces without rebuilding their geometry. */
 public class CatnipWorldGeometryCapture implements SuperRenderTypeBuffer, AutoCloseable {
-    private final Object owner;
-    private final String contentPrefix;
-    // Preserve the original primitives and select emission at the capture boundary.
-    private final StorageVertexConsumerProvider storage;
-    private boolean closed;
+    private final WorldScene.Capture capture;
 
     public CatnipWorldGeometryCapture(Object owner, String contentPrefix, float emission) {
-        this.owner = owner;
-        this.contentPrefix = contentPrefix;
-        this.storage = new StorageVertexConsumerProvider(16384, emission);
+        capture = WorldScene.capture(owner, contentPrefix, emission);
     }
 
     @Override
     public VertexConsumer getBuffer(RenderType type) {
-        return storage.getBuffer(type);
+        return capture.buffers().getBuffer(type);
     }
 
     @Override
@@ -46,15 +39,11 @@ public class CatnipWorldGeometryCapture implements SuperRenderTypeBuffer, AutoCl
     }
 
     public void submit() {
-        if (closed) return;
-        closed = true;
-        WorldScene.submitCaptured(storage, owner, contentPrefix);
+        capture.submit();
     }
 
     @Override
     public void close() {
-        if (closed) return;
-        closed = true;
-        storage.close();
+        capture.close();
     }
 }

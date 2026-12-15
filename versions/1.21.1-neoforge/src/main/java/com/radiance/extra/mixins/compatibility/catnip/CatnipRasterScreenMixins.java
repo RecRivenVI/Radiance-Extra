@@ -2,7 +2,7 @@ package com.radiance.extra.mixins.compatibility.catnip;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.radiance.client.render.RasterPreviewScope;
+import com.radiance.api.render.RasterPreviewScope;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;

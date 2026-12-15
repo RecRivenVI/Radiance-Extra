@@ -19,7 +19,7 @@ public final class SableRenderSectionCompatibility {
         if (section.index >= 0) {
             return false;
         }
-        SableSubLevelBridge.markDirty(section);
+        com.radiance.api.render.SectionScene.markDirty(section);
         return true;
     }
 

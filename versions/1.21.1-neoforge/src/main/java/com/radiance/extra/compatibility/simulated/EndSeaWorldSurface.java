@@ -1,9 +1,9 @@
 package com.radiance.extra.compatibility.simulated;
 
 import com.radiance.api.render.*;
-import com.radiance.client.proxy.vulkan.TextureProxy;
-import com.radiance.client.texture.TextureTasks;
+import com.radiance.api.render.RenderResources;
 import com.radiance.render.contract.RenderAbi;
+import com.radiance.render.contract.TextureHandle;
 import dev.simulated_team.simulated.content.end_sea.EndSeaPhysicsData;
 import dev.simulated_team.simulated.content.end_sea.EndSeaShadowRenderer;
 import java.nio.ByteBuffer;
@@ -92,17 +92,17 @@ final class EndSeaWorldSurface implements AutoCloseable {
         var framebuffer = EndSeaShadowRenderer.getShadowsFramebuffer();
         if (physics == null || framebuffer == null || minecraft.player == null) return;
         var sky =
-                TextureProxy.TASKS.owner(
+                RenderResources.textureHandle(
                         minecraft
                                 .getTextureManager()
                                 .getTexture(
                                         ResourceLocation.withDefaultNamespace(
                                                 "textures/entity/end_portal.png"))
                                 .getId());
-        TextureTasks.Owner depth =
-                TextureProxy.TASKS.owner(framebuffer.getDepthTextureAttachment().getId());
-        TextureTasks.Owner strength =
-                TextureProxy.TASKS.owner(framebuffer.getColorTextureAttachment(0).getId());
+        TextureHandle depth =
+                RenderResources.textureHandle(framebuffer.getDepthTextureAttachment().getId());
+        TextureHandle strength =
+                RenderResources.textureHandle(framebuffer.getColorTextureAttachment(0).getId());
         if (sky == null || depth == null || strength == null) return;
         var origin = EndSeaShadowRenderer.getLastRenderOrigin();
         float radius = EndSeaShadowRenderer.SHADOW_VOLUME_RADIUS;

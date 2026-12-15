@@ -1,7 +1,7 @@
 package com.radiance.extra.audit;
 
 import com.mojang.blaze3d.vertex.*;
-import com.radiance.client.render.RasterPreviewScope;
+import com.radiance.api.render.RasterPreviewScope;
 import com.radiance.client.vertex.PBRVertexConsumer;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.decoration.slidingDoor.*;

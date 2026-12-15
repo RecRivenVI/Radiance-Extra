@@ -1,6 +1,6 @@
 package com.radiance.extra.integration;
 
-import com.radiance.client.render.LineSources;
+import com.radiance.api.render.LineSources;
 import com.radiance.render.contract.LineContract.SourceKey;
 import com.radiance.render.contract.LineContract.WidthPolicy;
 

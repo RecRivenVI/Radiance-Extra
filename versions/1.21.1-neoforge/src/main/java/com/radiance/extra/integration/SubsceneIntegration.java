@@ -35,17 +35,6 @@ public final class SubsceneIntegration
         return SableSubLevelBridge.blockSource(entity);
     }
 
-    public void sleepingPose(
-            net.minecraft.world.entity.LivingEntity entity,
-            com.mojang.blaze3d.vertex.PoseStack pose) {
-        if (entity.getBedOrientation() == null) return;
-        var bed = entity.getSleepingPos();
-        if (bed.isPresent()
-                && dev.ryanhcode.sable.Sable.HELPER.getContaining(entity.level(), bed.get())
-                        instanceof dev.ryanhcode.sable.sublevel.ClientSubLevel sublevel)
-            pose.mulPose(new org.joml.Quaternionf(sublevel.renderPose().orientation()));
-    }
-
     public org.joml.Quaternionf nameOrientation(
             Entity entity, float partial, org.joml.Quaternionf camera) {
         if (!dev.ryanhcode.sable.api.entity.EntitySubLevelUtil.shouldKick(entity)) return camera;

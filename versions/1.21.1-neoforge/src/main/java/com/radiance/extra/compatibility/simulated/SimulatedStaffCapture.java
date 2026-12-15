@@ -1,8 +1,6 @@
 package com.radiance.extra.compatibility.simulated;
 
 import com.radiance.api.render.WorldScene;
-import com.radiance.client.constant.Constants;
-import com.radiance.client.vertex.StorageVertexConsumerProvider;
 import com.radiance.extra.compatibility.catnip.CatnipWorldGeometryCapture;
 import net.createmod.catnip.render.SuperRenderTypeBuffer;
 
@@ -10,12 +8,17 @@ import net.createmod.catnip.render.SuperRenderTypeBuffer;
 public final class SimulatedStaffCapture implements AutoCloseable {
     private static final ThreadLocal<SimulatedStaffCapture> CURRENT = new ThreadLocal<>();
     private final SimulatedStaffCapture previous = CURRENT.get();
-    public final StorageVertexConsumerProvider locks =
-            new StorageVertexConsumerProvider(4096, 1.0F);
+    private final WorldScene.Capture locks =
+            WorldScene.capturePriority(
+                    SimulatedStaffCapture.class, "radiance/physics_staff/locks", 1);
+
+    public net.minecraft.client.renderer.MultiBufferSource.BufferSource lockBuffers() {
+        return locks.buffers();
+    }
+
     private final CatnipWorldGeometryCapture beams =
             new CatnipWorldGeometryCapture(
                     SimulatedStaffCapture.class, "radiance/outliner/physics_staff", 1.0F);
-    private boolean locksSubmitted;
 
     public SimulatedStaffCapture() {
         CURRENT.set(this);
@@ -28,12 +31,7 @@ public final class SimulatedStaffCapture implements AutoCloseable {
 
     public void submit() {
         beams.submit();
-        locksSubmitted = true; // submitCaptured owns/always closes the storage.
-        WorldScene.submitCaptured(
-                locks,
-                SimulatedStaffCapture.class,
-                "radiance/physics_staff/locks",
-                Constants.RayTracingFlags.PRIORITY_ONLY);
+        locks.submit();
     }
 
     @Override
@@ -43,7 +41,7 @@ public final class SimulatedStaffCapture implements AutoCloseable {
         try {
             beams.close();
         } finally {
-            if (!locksSubmitted) locks.close();
+            locks.close();
         }
     }
 }

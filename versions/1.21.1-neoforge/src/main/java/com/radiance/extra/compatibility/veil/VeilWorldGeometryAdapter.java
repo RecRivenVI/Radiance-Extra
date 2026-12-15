@@ -1,6 +1,6 @@
 package com.radiance.extra.compatibility.veil;
 
-import com.radiance.client.render.SectionRasterStorage;
+import com.radiance.api.render.SectionMeshes;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 
@@ -9,10 +9,7 @@ public final class VeilWorldGeometryAdapter {
     private VeilWorldGeometryAdapter() {}
 
     public static boolean translatedWorldLayer(net.minecraft.client.renderer.RenderType layer) {
-        return com.radiance.api.render.WorldScene.capturingWorld()
-                && com.radiance.client.proxy.vulkan.FramebufferProxy.boundFramebuffer(
-                                com.radiance.client.proxy.vulkan.FramebufferProxy.DRAW_FRAMEBUFFER)
-                        == 0
+        return com.radiance.api.render.WorldScene.capturingDefaultWorld()
                 && com.radiance.extra.compatibility.aeronautics.LevititeLayers.owns(layer);
     }
 
@@ -22,11 +19,11 @@ public final class VeilWorldGeometryAdapter {
             double cameraY,
             double cameraZ,
             Runnable draw) {
-        SectionRasterStorage.drain();
+        var uploaded = SectionMeshes.uploadedWorldSections();
         var previous = new ObjectArrayList<>(visibleSections);
         try {
             visibleSections.clear();
-            visibleSections.addAll(SectionRasterStorage.worldSections());
+            visibleSections.addAll(uploaded);
             visibleSections.sort(
                     java.util.Comparator.comparingDouble(
                             section ->

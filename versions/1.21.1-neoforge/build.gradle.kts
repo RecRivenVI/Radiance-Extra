@@ -14,6 +14,26 @@ val compatibility =
         isTransitive = false
     }
 
+val renderHost =
+    configurations.create("renderHost") {
+        isCanBeConsumed = false
+        isTransitive = false
+    }
+
+// Unit tests execute the host's material code without the mod loader. Reproduce
+// its Minecraft access rules directly, without unpacking the implementation JAR.
+val gameAccess =
+    configurations.create("gameAccess") {
+        isCanBeConsumed = false
+        isTransitive = false
+    }
+
+neoForge { accessTransformers.from(gameAccess) }
+
+configurations.named("compileOnly") { extendsFrom(renderHost) }
+
+configurations.named("testImplementation") { extendsFrom(renderHost) }
+
 repositories {
     mavenLocal { content { includeGroup("com.radiance") } }
     mavenCentral()
@@ -21,12 +41,22 @@ repositories {
 }
 
 dependencies {
-    compileOnly(facts.module("com.radiance:Radiance-game", "radiance_version")) {
+    compileOnly(facts.module("com.radiance:radiance-api", "radiance_version")) {
         isTransitive = false
     }
-    testImplementation(facts.module("com.radiance:Radiance-game", "radiance_version")) {
+    testImplementation(facts.module("com.radiance:radiance-api", "radiance_version")) {
         isTransitive = false
     }
+    add(
+        renderHost.name,
+        facts.module("com.radiance:Radiance-game", "radiance_version") + ":host",
+    ) {
+        isTransitive = false
+    }
+    add(
+        gameAccess.name,
+        facts.module("com.radiance:Radiance-probe", "radiance_version") + ":access@cfg",
+    )
     compileOnly(libs.snakeyaml)
     testRuntimeOnly(libs.snakeyaml)
     compileOnly(
@@ -68,6 +98,8 @@ val prepareCompatibilityCompileDependencies =
     tasks.register<Sync>("prepareCompatibilityCompileDependencies") {
         from(provider { compatibility.map { zipTree(it) } })
         include("META-INF/jarjar/*.jar")
+        // The adapters use the host mod's APIs, never its bundled database drivers.
+        exclude("META-INF/jarjar/rocksdbjni-*.jar", "META-INF/jarjar/sqlite-jdbc-*.jar")
         eachFile { path = name }
         includeEmptyDirs = false
         duplicatesStrategy = DuplicatesStrategy.INCLUDE
@@ -134,30 +166,69 @@ sourceSets.named("test") {
     runtimeClasspath += sourceSets.named("main").get().runtimeClasspath
 }
 
-// Use the API artifact's own access contract in standalone tests; never duplicate its definitions.
-val renderApiAccess =
-    configurations.create("renderApiAccess") {
-        isCanBeConsumed = false
-        isTransitive = false
-    }
-
-dependencies {
-    add(renderApiAccess.name, facts.module("com.radiance:Radiance-game", "radiance_version"))
-}
-
-val extractRenderApiAccess =
-    tasks.register<Sync>("extractRenderApiAccess") {
-        from(provider { renderApiAccess.map { zipTree(it) } })
-        include("META-INF/accesstransformer.cfg")
-        into(layout.buildDirectory.dir("render-api-access"))
-    }
-
-neoForge {
-    accessTransformers.from(
-        files(layout.buildDirectory.file("render-api-access/META-INF/accesstransformer.cfg"))
-            .builtBy(extractRenderApiAccess),
+// Only the Veil renderer still needs host internals. Import those compiled peers
+// (and their nested classes), never the rest of the already compiled mod.
+val veilBridges =
+    setOf(
+        "RadianceVertexArray",
+        "RadianceVertexArrayBuilder",
+        "SpringRasterLowering",
+        "VeilAdapter",
+        "VeilDynamicBufferAdapter",
+        "VeilFramebufferCompatibility",
+        "VeilRuntimeAdapter",
+        "VeilSableShaderAdapter",
+        "VeilScreenEffectAdapter",
+        "VeilShaderAdapter",
+        "VeilShaderBridge",
+        "VeilShaderProgramWrapperMixins",
+        "VeilVanillaShaderReloadBridge",
+        "VeilVertexArrayBridge",
     )
-}
+
+val adapterPeers =
+    tasks.register<Sync>("adapterPeers") {
+        from(sourceSets.named("main").get().output.classesDirs)
+        include(
+            veilBridges.flatMap {
+                listOf("**/compatibility/veil/$it.class", "**/compatibility/veil/$it\$*.class")
+            },
+        )
+        into(layout.buildDirectory.dir("verification/veil-peers"))
+        includeEmptyDirs = false
+    }
+
+val verifyPublicAdapters =
+    tasks.register<JavaCompile>("verifyPublicAdapters") {
+        group = "verification"
+        val main = sourceSets.named("main").get()
+        val bridges =
+            main.java.matching { include(veilBridges.map { "**/compatibility/veil/$it.java" }) }
+        source(main.java.minus(bridges))
+        classpath = main.compileClasspath.minus(renderHost).plus(files(adapterPeers))
+        destinationDirectory.set(layout.buildDirectory.dir("verification/public-adapters"))
+        options.compilerArgs.add("-proc:none")
+        inputs.files(bridges).withPathSensitivity(PathSensitivity.RELATIVE)
+        doFirst {
+            check(bridges.files.map { it.nameWithoutExtension }.toSet() == veilBridges)
+            for (bridge in bridges) {
+                check(
+                    Regex("""\bcom\.radiance\.(client|mixin_related)\.""")
+                        .containsMatchIn(bridge.readText()),
+                ) {
+                    "Remove migrated adapter from veilBridges: $bridge"
+                }
+            }
+            check(source.files.isNotEmpty())
+            check(classpath.any { it.name.startsWith("radiance-api-") })
+            check(classpath.none { it.name.startsWith("Radiance-game-") })
+            logger.lifecycle(
+                "Compiling ${source.files.size} adapters against radiance-api without Radiance-game or host",
+            )
+        }
+    }
+
+tasks.named("check") { dependsOn(verifyPublicAdapters) }
 
 sourceSets.named("test") {
     compileClasspath +=

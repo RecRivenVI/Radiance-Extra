@@ -2,7 +2,7 @@ package com.radiance.extra.mixins.compatibility.create;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.radiance.client.render.LineSources;
+import com.radiance.api.render.LineSources;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;

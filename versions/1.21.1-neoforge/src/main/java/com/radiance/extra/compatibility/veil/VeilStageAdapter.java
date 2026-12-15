@@ -1,7 +1,6 @@
 package com.radiance.extra.compatibility.veil;
 
 import com.radiance.api.render.WorldScene;
-import com.radiance.client.proxy.vulkan.FramebufferProxy;
 import com.radiance.extra.compatibility.simulated.SimulatedStaffCapture;
 import foundry.veil.api.event.VeilRenderLevelStageEvent;
 
@@ -21,11 +20,7 @@ public final class VeilStageAdapter {
                         delta,
                         camera,
                         frustum) -> {
-                    if (WorldScene.currentStage() == null
-                            || WorldScene.currentStage().targetKind()
-                                    != WorldScene.TargetKind.DEFAULT_WORLD
-                            || FramebufferProxy.boundFramebuffer(FramebufferProxy.DRAW_FRAMEBUFFER)
-                                    != 0
+                    if (!WorldScene.isDefaultTarget()
                             || stage != VeilRenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
                         original.onRenderLevelStage(
                                 stage,
@@ -44,7 +39,7 @@ public final class VeilStageAdapter {
                         original.onRenderLevelStage(
                                 stage,
                                 renderer,
-                                capture.locks,
+                                capture.lockBuffers(),
                                 matrices,
                                 view,
                                 projection,
@@ -59,7 +54,7 @@ public final class VeilStageAdapter {
 
     public static void runFixedStage(Runnable callback) {
         try (var source =
-                com.radiance.client.render.LineSources.enter(
+                com.radiance.api.render.LineSources.enter(
                         com.radiance.extra.integration.ExtraLineSources.VEIL_EVENT)) {
             callback.run();
         }
@@ -80,7 +75,7 @@ public final class VeilStageAdapter {
             // The original callback still runs once. Geometry keeps its producer stage;
             // only the separately registered post-process may execute after world fusion.
             try (var source =
-                    com.radiance.client.render.LineSources.enter(
+                    com.radiance.api.render.LineSources.enter(
                             com.radiance.extra.integration.ExtraLineSources.VEIL_EVENT)) {
                 listener.onRenderLevelStage(
                         stage,

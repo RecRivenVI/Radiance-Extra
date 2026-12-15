@@ -2,6 +2,7 @@ package com.radiance.extra.compatibility.flywheel;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -115,20 +116,18 @@ class FlywheelEngineOwnershipBytecodeTest {
     }
 
     @Test
-    void visualizationAvailabilityIsNotForcedOffDuringTransformedBlockEntityCapture()
-            throws IOException {
+    void retiredVisualizationOverrideIsAbsentFromProduct() throws IOException {
         String resource =
                 "com/radiance/extra/mixins/compatibility/flywheel/FlywheelVisualizationManagerMixins.class";
         try (InputStream stream = getClass().getClassLoader().getResourceAsStream(resource)) {
+            assertNull(stream);
+        }
+        try (InputStream stream =
+                getClass().getClassLoader().getResourceAsStream("radiance_extra.mixins.json")) {
             assertNotNull(stream);
-            ClassNode node = new ClassNode();
-            new ClassReader(stream).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            assertTrue(
-                    node.methods.stream()
-                            .noneMatch(
-                                    method ->
-                                            method.name.equals(
-                                                    "radiance$useCapturedBlockEntityFallback")));
+            assertFalse(
+                    new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                            .contains("FlywheelVisualizationManagerMixins"));
         }
     }
 

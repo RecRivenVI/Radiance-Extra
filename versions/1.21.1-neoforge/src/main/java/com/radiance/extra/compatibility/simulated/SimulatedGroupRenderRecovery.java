@@ -98,7 +98,7 @@ public final class SimulatedGroupRenderRecovery {
                     if (!completed[0])
                         minecraft.gameRenderer.lightTexture().updateLightTexture(partialTick);
                 });
-        SimulatedFramebufferRecovery.capture(recovery);
+        recovery.add(com.radiance.api.render.RasterPass.preserveTarget()::close);
         STATES.get().push(state);
         try {
             recovery.run(

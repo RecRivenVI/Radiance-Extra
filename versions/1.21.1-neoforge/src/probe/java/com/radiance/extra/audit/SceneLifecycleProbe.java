@@ -325,8 +325,12 @@ public final class SceneLifecycleProbe {
                 provider.modelPlacement = transform.placement();
                 var stack = new com.mojang.blaze3d.vertex.PoseStack();
                 stack.mulPose(transform.orientation());
+                var renderer = mc.getEntityRenderDispatcher().getRenderer(cow);
                 if (!com.radiance.adapter.vanilla.VanillaLivingReplacement.eligible(
-                        mc.getEntityRenderDispatcher(), cow, provider, provider))
+                        cow,
+                        renderer,
+                        com.radiance.adapter.vanilla.VanillaLayerAdapter.describeSource(
+                                cow, renderer)))
                     throw new AssertionError("Contained vanilla owner fell back");
                 com.radiance.adapter.vanilla.VanillaLivingReplacement.render(
                         mc.getEntityRenderDispatcher(), cow, partial, stack, provider, 15728640);
@@ -371,7 +375,17 @@ public final class SceneLifecycleProbe {
             if (cow.getBedOrientation() == null)
                 throw new AssertionError("Sleeping fixture did not reach the bed source");
             var expectedPose = new com.mojang.blaze3d.vertex.PoseStack();
-            var actualPose = new com.mojang.blaze3d.vertex.PoseStack();
+            class SleepingPose extends com.mojang.blaze3d.vertex.PoseStack {
+                org.joml.Matrix4f bedRotation;
+
+                @Override
+                public void mulPose(org.joml.Quaternionf rotation) {
+                    if (bedRotation == null)
+                        bedRotation = new org.joml.Matrix4f().rotation(rotation);
+                    super.mulPose(rotation);
+                }
+            }
+            var actualPose = new SleepingPose();
             var originalSleep =
                     java.util.Arrays.stream(
                                     net.minecraft.client.renderer.entity.LivingEntityRenderer.class
@@ -394,8 +408,19 @@ public final class SceneLifecycleProbe {
                     0,
                     new org.spongepowered.asm.mixin.injection.callback.CallbackInfo(
                             "sleep-oracle", false));
-            com.radiance.api.render.SourceHooks.sleepingPose(cow, actualPose);
-            if (!expectedPose.last().pose().equals(actualPose.last().pose(), 1e-6F))
+            var bedOutput = new com.radiance.client.vertex.StorageVertexConsumerProvider(256);
+            try {
+                bedOutput.declaredParts(cow.getId(), "sable-sleeping-regression");
+                bedOutput.sourceOwner = cow;
+                com.radiance.adapter.vanilla.VanillaLivingReplacement.render(
+                        mc.getEntityRenderDispatcher(), cow, .37F, actualPose, bedOutput, 15728640);
+                if (bedOutput.takeRigidModels().isEmpty())
+                    throw new AssertionError("Sleeping source did not produce local instances");
+            } finally {
+                bedOutput.close();
+            }
+            if (actualPose.bedRotation == null
+                    || !expectedPose.last().pose().equals(actualPose.bedRotation, 1e-6F))
                 throw new AssertionError("Source sleeping pose differs");
         } finally {
             cow.clearSleepingPos();
